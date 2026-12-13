@@ -260,6 +260,11 @@ Fecha o que a Camada A deixou pendente: o painel de latência do LLM e o alerta 
 
 ### Etapa 15 — Evidências e `terraform destroy`
 
+- [ ] **Revisão do `dependabot.yml`** (anotada em 13/12/2026, na análise dos PRs #69, #72, #73 e #74; retomar depois da observabilidade, com o deploy contínuo já rodando):
+  - Estender o `cooldown` (`default-days: 7`) aos blocos `npm` e `github-actions`. Hoje só o `uv` tem; com o deploy automático da etapa 11, um bump de action ou de pacote do front publicado há horas (e talvez retirado depois) vai direto para a `main` e para o ar.
+  - Os PRs do `uv` alteram o `uv.lock` e entram em conflito entre si: depois do primeiro merge, comentar `@dependabot rebase` no seguinte e esperar a CI voltar verde.
+  - Bumps grandes do SDK `anthropic` (o #74 levou de 2.8 para 2.15) não são cobertos pelos testes, que usam cliente falso: conferir o painel de latência e erros do LLM da etapa 13 depois do merge.
+  - O ecossistema `docker` não vê o `ollama/ollama:0.12.3`, fixado no compose e não nos Dockerfiles: atualizar à mão, se o Ollama ainda for usado.
 - [ ] Guardar antes de destruir: prints dos painéis, do alerta recebido, do deploy automático e do rollback, e os links dos PRs barrados.
 - [ ] `terraform destroy` e conferência: nenhuma instância, volume, IP público ou snapshot sobrando no Cost Explorer depois de uns dias.
 - [ ] Revogar a chave `edurag-prod` no Console da Anthropic, apagar os parâmetros do SSM e a credencial do deploy (o que tiver sido escolhido na etapa 10, se ficou fora do Terraform), e por último o bucket do *state*. O projeto da AWS fica; o Budget também (grátis).
