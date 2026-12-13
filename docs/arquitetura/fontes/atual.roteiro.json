@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "title": "EduRAG: arquitetura atual",
+  "intro": "Uma pergunta atravessa o compose em camadas; a entrega já publica imagens e a base da AWS existe como código.",
+  "outro": "Próximo passo: levar as imagens do GHCR até o EC2 (etapa 11).",
+  "scenes": [
+    {
+      "title": "Uma pergunta entra pela interface",
+      "points": [
+        {"anchor": "web", "via": "c-nav-web", "title": "nginx serve o React", "text": "O navegador fala só com o web na porta 8080.", "caption": "O navegador abre a interface em localhost:8080."},
+        {"anchor": "rotas", "via": "c-web-api", "title": "Camada 1: rotas", "text": "O nginx repassa /api/* para a API; as rotas só validam entrada e saída.", "caption": "O proxy entrega /ask às rotas da API."}
+      ]
+    },
+    {
+      "title": "Camadas da API",
+      "points": [
+        {"anchor": "dominio", "via": "c-api-dom", "title": "Camada 2: domínio", "text": "QAService gera o embedding, busca os trechos e aplica o limiar MIN_SCORE.", "caption": "As rotas chamam o serviço de perguntas."},
+        {"anchor": "portas", "via": "c-dom-port", "title": "Camada 3: portas", "text": "O domínio só conhece interfaces: LLMPort, EmbeddingsPort e DocumentRepository.", "caption": "O domínio usa interfaces, não bibliotecas."}
+      ]
+    },
+    {
+      "title": "Adapters na borda",
+      "action": "parallel",
+      "points": [
+        {"anchor": "postgres", "via": ["c-port-pg", "c-pg-db"], "title": "Busca vetorial", "text": "PgDocumentRepository ordena os trechos por distância de cosseno no pgvector.", "caption": "Repositório consulta o PostgreSQL."},
+        {"anchor": "ollama", "via": ["c-port-oll", "c-oll-oll"], "title": "Embeddings locais", "text": "nomic-embed-text roda no Ollama, dentro do compose.", "caption": "Embeddings vêm do Ollama."},
+        {"anchor": "anthropic", "via": ["c-port-cl", "c-cl-ant"], "title": "Geração na nuvem", "text": "Com LLM_PROVIDER=claude, o ClaudeLLM chama o claude-sonnet-5.", "caption": "A resposta é gerada pelo Claude."}
+      ]
+    },
+    {
+      "title": "Entrega e AWS",
+      "action": "parallel",
+      "points": [
+        {"anchor": "ghcr", "via": "c-gha-ghcr", "title": "Imagens por SHA", "text": "Na main, depois dos portões, as imagens vão para o GHCR.", "caption": "Actions publica as imagens no GHCR."},
+        {"anchor": "ec2", "via": ["c-tf-s3", "c-tf-ec2"], "title": "Base em Terraform", "text": "State no S3 com trava; EC2 sem porta provado e destruído.", "caption": "Terraform cria e destrói a base na AWS."}
+      ]
+    }
+  ]
+}
