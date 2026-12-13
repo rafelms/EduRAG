@@ -6,26 +6,29 @@ A especificação completa está em [docs/spec.md](docs/spec.md), e o plano da p
 
 ## Arquitetura
 
-```mermaid
-flowchart LR
-    U[Navegador] -- /api/* --> WEB
-    subgraph Compose[Docker Compose: rede interna]
-        WEB[web: nginx + React]
-        API[API FastAPI<br/>rotas → serviços → portas]
-        PG[(PostgreSQL + pgvector)]
-        OL[Ollama<br/>nomic-embed-text · qwen2.5:3b]
-        WEB --> API
-        API -- SQL + busca vetorial --> PG
-        API -- embeddings --> OL
-        API -. geração, se LLM_PROVIDER=ollama .-> OL
-    end
-    API -. geração, se LLM_PROVIDER=claude .-> CL[API da Anthropic<br/>claude-sonnet-5]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/arquitetura/img/arquitetura-atual-dark.svg">
+  <img alt="Arquitetura atual do EduRAG, animada: uma pergunta passa por web, rotas, domínio, portas e adapters até o PostgreSQL, o Ollama e a API da Anthropic; ao lado, GitHub Actions publicando no GHCR e o Terraform criando a base na AWS" src="docs/arquitetura/img/arquitetura-atual-light.svg">
+</picture>
 
-- `app/api`: rotas, só validam entrada e saída.
-- `app/domain`: regra de negócio (chunking, ingestão, perguntas), fala com o exterior só por portas.
-- `app/ports`: interfaces `LLMPort`, `EmbeddingsPort`, `DocumentRepository`.
-- `app/adapters`: implementações para Ollama, Claude e PostgreSQL.
+<details>
+<summary>Visão geral estática (todos os componentes de uma vez)</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/arquitetura/img/arquitetura-atual-estatica-dark.svg">
+  <img alt="Arquitetura atual do EduRAG, visão geral estática" src="docs/arquitetura/img/arquitetura-atual-estatica-light.svg">
+</picture>
+
+</details>
+
+A API segue a arquitetura hexagonal, em quatro camadas. As dependências apontam para dentro:
+
+1. `app/api`: rotas, só validam entrada e saída.
+2. `app/domain`: regra de negócio (chunking, ingestão, perguntas), fala com o exterior só por portas.
+3. `app/ports`: interfaces `LLMPort`, `EmbeddingsPort`, `DocumentRepository`.
+4. `app/adapters`: implementações para PostgreSQL, Ollama e Claude. O `app/container.py` escolhe o LLM por `LLM_PROVIDER`.
+
+A documentação completa, com a arquitetura atual, a arquitetura final da trilha (AWS privada, deploy contínuo e observabilidade) e onde o projeto está, fica em [docs/arquitetura/ARQUITETURA.md](docs/arquitetura/ARQUITETURA.md). Diagramas interativos: [atual](docs/arquitetura/arquitetura-atual.html) e [final](docs/arquitetura/arquitetura-final.html).
 
 ## Como rodar
 
